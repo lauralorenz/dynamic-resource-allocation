@@ -707,7 +707,7 @@ func (c *Controller) syncPool(ctx context.Context, poolName string) error {
 		Generation:         generation, // May get updated later.
 		ResourceSliceCount: int64(resourceSliceCount),
 	}
-	desiredAllNodes := pool.NodeSelector == nil && nodeName == ""
+	desiredAllNodes := pool.NodeSelector == nil && nodeName == "" && !hasPerDeviceNodeSelector(pool.Slices)
 
 	// Now for each desired slice, figure out which of them are changed.
 	changedDesiredSlices := sets.New[int]()
@@ -866,6 +866,16 @@ func (c *Controller) syncPool(ctx context.Context, poolName string) error {
 	}
 
 	return nil
+}
+
+func hasPerDeviceNodeSelector(slices []Slice) bool {
+	seen := false
+	for _, slice := range slices {
+		if *slice.PerDeviceNodeSelection {
+			seen = true
+		}
+	}
+	return seen
 }
 
 func (c *Controller) removeSlices(ctx context.Context, slices []*resourceapi.ResourceSlice) error {
